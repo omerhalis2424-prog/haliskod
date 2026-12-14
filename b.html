@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#121212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HalisKod</title>
+<style>
+  :root { --bg: #121212; --card: #1e1e1e; --text: #f3f4f6; --sub: #9ca3af; --accent: #3b8ed0; --green: #2fa572; }
+  .light { --bg: #f3f4f6; --card: #ffffff; --text: #111827; --sub: #6b7280; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 75px; }
+  header { padding: 18px 20px; font-size: 22px; font-weight: bold; background: var(--card); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid rgba(128,128,128,0.15); }
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  h2 { margin: 0 0 8px 0; font-size: 20px; }
+  p { margin: 0 0 10px 0; color: var(--sub); font-size: 14px; }
+  input, select { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid rgba(128,128,128,0.3); background: var(--bg); color: var(--text); margin-bottom: 10px; font-size: 14px; }
+  button { width: 100%; padding: 11px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; margin-bottom: 8px; }
+  button.green { background: var(--green); }
+  button.sec { background: rgba(128,128,128,0.2); color: var(--text); }
+  pre { background: #0d1117; color: #e5e7eb; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  nav { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; justify-content: space-around; padding: 8px 0; border-top: 1px solid rgba(128,128,128,0.15); }
+  nav button { background: none; color: var(--sub); font-size: 11px; padding: 4px; margin: 0; width: auto; font-weight: normal; }
+  nav button.active { color: var(--accent); font-weight: bold; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; }
+  #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 99; display: none; flex-direction: column; justify-content: center; padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <h2>🔒 HalisKod Kilitli</h2>
+  <p>Devam etmek için şifrenizi girin</p>
+  <input type="password" id="unlockPass" placeholder="Şifre...">
+  <button onclick="unlockApp()">Kilidi Aç</button>
+  <p id="lockErr" style="color:#e11d48;"></p>
+</div>
+
+<header>HalisKod</header>
+<div id="p-ana" class="page active">
+  <h2 id="welcomeTxt">Hoş Geldin</h2>
+  <p id="statsTxt">0 Proje • 0 XP</p>
+  <div class="card">
+    <h2>Hızlı Proje Önerisi</h2>
+    <select id="kartSec"><option>Arduino Uno</option><option>ESP32</option><option>Raspberry Pi Pico</option></select>
+    <button onclick="projeOner()">Öner</button>
+    <p id="oneriTxt" style="color:var(--accent); font-weight:bold;"></p>
+  </div>
+  <div class="card">
+    <h2>Kart Pinout Özeti</h2>
+    <select onchange="pinoutGoster(this.value)"><option>Arduino Uno</option><option>ESP32</option><option>Raspberry Pi Pico</option></select>
+    <p id="pinTxt">Dijital: D0-D13 (PWM: 3,5,6,9,10,11) | Analog: A0-A5 | 5V, 3.3V, GND</p>
+  </div>
+</div>
+
+<div id="p-projeler" class="page">
+  <div id="projeListe"></div>
+  <div class="card" id="projeDetay">
+    <h2 id="pBaslik">Tek LED Yakma</h2>
+    <p id="pSema" style="color:var(--accent);"></p>
+    <pre id="pKod"></pre>
+    <button class="sec" onclick="koduKopyala()">Kodu Kopyala</button>
+    <button class="green" onclick="projeTamamla()">Tamamla (+100 XP)</button>
+  </div>
+</div>
+
+<div id="p-lig" class="page">
+  <h2>Lig Sıralaması</h2>
+  <div id="ligListe"></div>
+</div>
+
+<div id="p-atolyem" class="page">
+  <div class="card">
+    <h2>Malzeme Envanterim</h2>
+    <input type="text" id="yeniParca" placeholder="Malzeme adı yazın...">
+    <button onclick="parcaEkle()">Ekle</button>
+    <div id="envListe" style="font-size:14px; line-height:1.8;"></div>
+  </div>
+  <div class="card">
+    <h2>LED Direnci Hesaplayıcı</h2>
+    <input type="number" id="kaynakV" placeholder="Kaynak Voltajı (Örn: 5)">
+    <select id="ledV"><option value="2.0">Kırmızı LED (2.0V)</option><option value="2.2">Yeşil LED (2.2V)</option><option value="3.2">Mavi LED (3.2V)</option></select>
+    <button onclick="ledHesapla()">Hesapla</button>
+    <p id="ledSonuc" style="color:var(--green); font-weight:bold;"></p>
+  </div>
+</div>
+
+<div id="p-hesap" class="page">
+  <div class="card">
+    <h2 id="profilAd">Kullanıcı</h2>
+    <p id="profilOzet">HalisKod Pro</p>
+    <input type="text" id="yeniAdIn" placeholder="Yeni kullanıcı adı...">
+    <button class="green" onclick="adGuncelle()">Adı Güncelle</button>
+  </div>
+</div>
+
+<div id="p-ayarlar" class="page">
+  <div class="card">
+    <div class="row"><span>Aydınlık Tema</span><input type="checkbox" id="temaChk" style="width:auto;" onchange="temaDegis(this.checked)"></div>
+    <div class="row"><span>Uygulama Kilidi</span><input type="checkbox" id="kilitChk" style="width:auto;" onchange="kilitDegis(this.checked)"></div>
+    <input type="password" id="yeniSifreIn" placeholder="Yeni açılış şifresi belirle...">
+    <button class="green" onclick="sifreKaydet()">Şifreyi Kaydet</button>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="sayfaAc('ana', this)">Ana Sayfa</button>
+  <button onclick="sayfaAc('projeler', this)">Projeler</button>
+  <button onclick="sayfaAc('lig', this)">Lig</button>
+  <button onclick="sayfaAc('atolyem', this)">Atölyem</button>
+  <button onclick="sayfaAc('hesap', this)">Hesap</button>
+  <button onclick="sayfaAc('ayarlar', this)">Ayarlar</button>
+</nav>
+<script>
+const PROJELER = [
+  {ad: "Tek LED Yakma", kart: "Arduino Uno", sema: "LED (+) -> 220Ω -> Pin 13 | (-) -> GND", kod: "void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); delay(1000); digitalWrite(13, LOW); delay(1000); }"},
+  {ad: "Trafik Lambası", kart: "Arduino Uno", sema: "Kırmızı: Pin 10 | Sarı: Pin 9 | Yeşil: Pin 8", kod: "void setup() { pinMode(10, OUTPUT); pinMode(9, OUTPUT); pinMode(8, OUTPUT); }\nvoid loop() { digitalWrite(10, HIGH); delay(2000); digitalWrite(10, LOW); digitalWrite(9, HIGH); delay(500); digitalWrite(9, LOW); digitalWrite(8, HIGH); delay(2000); digitalWrite(8, LOW); }"},
+  {ad: "ESP32 Akıllı Röle", kart: "ESP32", sema: "VCC -> 3.3V | GND -> GND | IN -> GPIO 26", kod: "#include <WiFi.h>\nvoid setup() { pinMode(26, OUTPUT); }\nvoid loop() { digitalWrite(26, HIGH); delay(3000); digitalWrite(26, LOW); delay(3000); }"},
+  {ad: "Otomatik Sulama", kart: "Raspberry Pi Pico", sema: "Sensör AO -> GP26 | Röle -> GP15 | 3.3V", kod: "from machine import ADC, Pin\nimport time\nnem = ADC(26)\npompa = Pin(15, Pin.OUT)\nwhile True:\n    pompa.value(1 if nem.read_u16() > 40000 else 0)\n    time.sleep(2)"}
+];
+
+let veri = JSON.parse(localStorage.getItem("haliskod_mobil")) || {
+  ad: "Anne (HalisKod)", puan: 1250, tamamlanan: 4,
+  envanter: ["Arduino Uno", "Kırmızı LED", "220Ω Direnç", "Breadboard"],
+  kilit: false, sifre: "", light: false
+};
+
+function kaydet() { localStorage.setItem("haliskod_mobil", JSON.stringify(veri)); guncelle(); }
+
+function guncelle() {
+  document.body.className = veri.light ? "light" : "";
+  document.getElementById("temaChk").checked = veri.light;
+  document.getElementById("kilitChk").checked = veri.kilit;
+  document.getElementById("welcomeTxt").innerText = "Hoş Geldin, " + veri.ad;
+  document.getElementById("statsTxt").innerText = veri.tamamlanan + " Proje • " + veri.puan + " XP";
+  document.getElementById("profilAd").innerText = veri.ad;
+  document.getElementById("profilOzet").innerText = "HalisKod Pro • " + veri.tamamlanan + " Proje • " + veri.puan + " XP";
+  document.getElementById("envListe").innerHTML = veri.envanter.map(i => "• " + i).join("<br>");
+  const lig = [{n:"Ahmet_Maker", x:2450}, {n:"Zeynep_IoT", x:1980}, {n:veri.ad + " (Sen)", x:veri.puan}, {n:"Emre_Robotik", x:1120}];
+  document.getElementById("ligListe").innerHTML = lig.map((u, idx) => `<div class="card row"><span>${idx+1}. ${u.n}</span><strong style="color:var(--accent)">${u.x} XP</strong></div>`).join("");
+}
+
+function sayfaAc(id, btn) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("p-" + id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function projeYukle(i) {
+  const p = PROJELER[i];
+  document.getElementById("pBaslik").innerText = p.ad + " (" + p.kart + ")";
+  document.getElementById("pSema").innerText = "Bağlantı: " + p.sema;
+  document.getElementById("pKod").innerText = p.kod;
+}
+
+function koduKopyala() { navigator.clipboard.writeText(document.getElementById("pKod").innerText); alert("Kod kopyalandı!"); }
+function projeTamamla() { veri.puan += 100; veri.tamamlanan += 1; kaydet(); alert("+100 XP eklendi!"); }
+function projeOner() { const k = document.getElementById("kartSec").value; const p = PROJELER.find(x => x.kart === k); document.getElementById("oneriTxt").innerText = "Öneri: " + p.ad; }
+function pinoutGoster(k) { const b = {"Arduino Uno":"Dijital: D0-D13 | Analog: A0-A5 | 5V, 3.3V","ESP32":"GPIO 0-39 (3.3V) | Wi-Fi açıkken ADC1 kullanın","Raspberry Pi Pico":"26 GPIO (GP0-GP28) | 3 ADC | MicroPython/C++"}; document.getElementById("pinTxt").innerText = b[k]; }
+function parcaEkle() { const v = document.getElementById("yeniParca").value.trim(); if(v){ veri.envanter.push(v); document.getElementById("yeniParca").value=""; kaydet(); } }
+function ledHesapla() { const vs = parseFloat(document.getElementById("kaynakV").value); const vf = parseFloat(document.getElementById("ledV").value); if(!vs || vs<=vf){ alert("Geçerli bir voltaj girin"); return; } document.getElementById("ledSonuc").innerText = "Gerekli Direnç: " + Math.round((vs-vf)/0.02) + " Ω (220Ω veya 330Ω)"; }
+function adGuncelle() { const v = document.getElementById("yeniAdIn").value.trim(); if(v){ veri.ad = v; document.getElementById("yeniAdIn").value=""; kaydet(); alert("Ad güncellendi!"); } }
+function temaDegis(c) { veri.light = c; kaydet(); }
+function kilitDegis(c) { if(c && !veri.sifre){ alert("Önce aşağıdan şifre belirleyin."); document.getElementById("kilitChk").checked=false; return; } veri.kilit = c; kaydet(); }
+function sifreKaydet() { const s = document.getElementById("yeniSifreIn").value.trim(); if(s){ veri.sifre = s; veri.kilit = true; document.getElementById("yeniSifreIn").value=""; kaydet(); alert("Şifre kaydedildi ve kilit açıldı!"); } }
+function unlockApp() { if(document.getElementById("unlockPass").value === veri.sifre){ document.getElementById("lockScreen").style.display="none"; } else { document.getElementById("lockErr").innerText="Hatalı şifre!"; } }
+
+document.getElementById("projeListe").innerHTML = PROJELER.map((p, i) => `<button class="sec" onclick="projeYukle(${i})">${p.ad} (${p.kart})</button>`).join("");
+projeYukle(0);
+guncelle();
+if(veri.kilit && veri.sifre) { document.getElementById("lockScreen").style.display = "flex"; }
+</script>
+</body>
+</html>
